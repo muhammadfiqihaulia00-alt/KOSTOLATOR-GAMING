@@ -57,6 +57,7 @@ jobs:
           s += "\n// KOSTOLATOR dashboard sources are compiled into this same application.\n"
           s += "android.sourceSets.main.java.srcDir(rootProject.file('app/src/main/java'))\n"
           s += "android.sourceSets.main.assets.srcDir(rootProject.file('app/src/main/assets'))\n"
+          s += "apply plugin: 'kotlin-android'\n"
           p.write_text(s)
 
           manifest = Path("runtime/winlator-mali/app/src/main/AndroidManifest.xml")
