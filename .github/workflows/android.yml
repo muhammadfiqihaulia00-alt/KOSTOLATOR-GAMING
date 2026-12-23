@@ -1,4 +1,4 @@
-name: Android debug APK
+name: KOSTOLATOR Android runtime APK
 
 on:
   push:
@@ -20,7 +20,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout KOSTOLATOR and pinned runtime source
         uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -29,23 +29,44 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Install Android SDK packages
+      - name: Install Android SDK, NDK and CMake
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;35.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-34" "build-tools;35.0.0" \
+            "ndk;29.0.14206865" "cmake;3.22.1"
+      - name: Adapt upstream runtime for the KOSTOLATOR package
+        working-directory: android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("runtime/winlator-mali/app/build.gradle")
+          s = p.read_text()
+          old = 'new File(project.rootDir, ["app","src","main","assets"].join(File.separator))'
+          new = 'new File(project.projectDir, ["src","main","assets"].join(File.separator))'
+          if old not in s:
+              raise SystemExit("Could not locate upstream imagefs asset destination; refusing an unsafe build")
+          s = s.replace(old, new)
+          old_id = 'applicationId "com.winlator.mali"'
+          new_id = 'applicationId "com.kostolator.gaming"'
+          if old_id not in s:
+              raise SystemExit("Could not locate standard flavor application ID")
+          s = s.replace(old_id, new_id, 1)
+          s = s.replace('resValue "string", "app_name", "Winlator Mali"',
+                        'resValue "string", "app_name", "KOSTOLATOR GAMING"', 1)
+          p.write_text(s)
+          PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
-      - name: Build debug APK
+          gradle-version: "8.10.2"
+      - name: Build KOSTOLATOR with embedded Windows runtime
         working-directory: android
-        run: gradle --no-daemon :app:assembleDebug
-      - name: Upload debug APK
+        run: gradle --no-daemon --max-workers=2 :app:assembleStandardDebug
+      - name: Upload KOSTOLATOR runtime APK
         uses: actions/upload-artifact@v4
         with:
-          name: kostolator-gaming-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: kostolator-gaming-runtime-debug-apk
+          path: android/runtime/winlator-mali/app/build/outputs/apk/standard/debug/*.apk
           if-no-files-found: error
           retention-days: 14
