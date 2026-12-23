@@ -22,7 +22,7 @@ class MainActivity : Activity() {
         webView = WebView(this)
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
-        webView.settings.allowFileAccess = false
+        webView.settings.allowFileAccess = true // Required for bundled android_asset files; no remote navigation is enabled.
         webView.settings.allowContentAccess = false
         webView.webViewClient = WebViewClient()
         webView.webChromeClient = WebChromeClient()
