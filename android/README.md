@@ -2,27 +2,49 @@
 
 This is the first native Android wrapper for the KOSTOLATOR web UI.
 
-## Build
+## Build locally
 
+Requirements:
 - Android Studio Ladybug or newer
 - JDK 17
 - Android SDK Platform 35
-- Gradle 8.9+ (Android Gradle Plugin 8.7.3)
+- Gradle 8.9
 
 Open the `android/` directory in Android Studio, allow Gradle sync, then run the `app` configuration on an Android device (API 26+).
 
-## Current scope
+From a machine with Gradle 8.9 installed:
+```sh
+cd android
+gradle :app:assembleDebug
+```
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Automated APK build
+
+GitHub Actions workflow `.github/workflows/android.yml` builds a debug APK when Android project files change, and on manual workflow dispatch. Download the artifact named `kostolator-gaming-debug-apk` from the workflow run.
+
+## Current implementation
 
 - Local WebView UI bundled in `app/src/main/assets/index.html`
-- JavaScript bridge contract for controller events and state
-- Android KeyEvent mapping for D-pad, A/B/X/Y, L1/R1, Start and Select
-- HTML5 Gamepad API and touch controller in the UI
+- Android document picker for adding EXE/MSI/ISO/archive entries to the UI library
+- HTML5 Gamepad API and touch controls
+- Android KeyEvent mapping for D-pad, face buttons, shoulders, Start and Select
+- JavaScript bridge for controller events and state snapshots
+- Orion package detection and an explicit handoff button that opens the separately installed Orion app
+
+## Important runtime boundary
+
+The Orion handoff currently opens Orion's own application. It does **not** send a selected game file to Orion, embed Orion's runtime inside KOSTOLATOR, or inject controller state into Orion's game process. The library import currently records file metadata in the WebView UI; it does not create a Wine prefix or execute the file.
+
+Orion upstream is a separate Android application (package `com.orion.emu`) on its `beta-1` branch. Its published README identifies Android 9+ and `arm64-v8a`, with DXML described as experimental for Mali. It is GPL-3.0 and carries third-party notices. A true in-process merge requires porting its Android/NDK build, external native dependencies, rootfs/runtime packaging, license notices, and testing on target Mali hardware. This repository does not copy Orion binaries or claim that integration is complete.
 
 ## Not implemented yet
 
-- Wine/Box64/FEX runtime, Orion/Winlator engine integration
+- In-process Orion/Wine/Box64/FEX runtime integration
+- File handoff into Orion's import/install pipeline
+- Controller injection into the emulator's native input subsystem
 - Mali driver selection or GPU performance controls
-- Injection of controller events into an emulator process
-- EXE/MSI/ISO execution, filesystem/container management, APK release signing
+- EXE/MSI/ISO execution from KOSTOLATOR itself
+- Signed release APK
 
-The JavaScript bridge deliberately validates/accepts only the controller contract; it does not run shell commands or claim to launch games. Before integrating a third-party runtime, review its license and preserve required notices/source offers (Orion is GPL-3.0).
+Before redistributing any third-party runtime or binary, review its exact license and notices, comply with GPL-3.0 and all bundled component terms, and verify redistribution rights.
