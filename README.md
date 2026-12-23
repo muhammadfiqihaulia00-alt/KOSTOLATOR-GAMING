@@ -1,42 +1,38 @@
 # KOSTOLATOR GAMING
 
-**Status:** Prototype v0.1 — lightweight web/PWA game-library interface.
+KOSTOLATOR GAMING is an Android-oriented handheld game hub UI prototype with a Mali-first design direction.
 
-KOSTOLATOR GAMING is an Android-friendly game hub concept with a Mali-first UI philosophy.
+## Current repository
+- `index.html`: KOSTOLATOR handheld dashboard UI.
+- `controller/bridge-contract.js`: documented controller event/Android bridge contract.
+- `manifest.webmanifest` and `sw.js`: basic PWA shell.
 
-## Included
-- Responsive gaming dashboard.
-- Session library for recording selected game filenames (.exe, .msi, .iso, etc.).
-- Search/filter for imported entries.
-- PWA manifest and basic service-worker cache.
+## Controller support
+The dashboard polls the browser Gamepad API and supports common Xbox-style mappings:
+- A/B/X/Y: primary actions
+- LB/RB: previous/next tab
+- D-pad: move selection
+- Touch controls: same UI navigation actions
 
-## Technical scope
-This prototype does **not** execute Windows or console games. A browser/PWA on Android cannot directly run Windows executables or console ISO images. Supporting those formats requires separate, legally distributable runtime components and substantial per-device compatibility work.
+The UI emits `kostolator:controller` CustomEvents and optionally forwards button edges and continuous controller snapshots to a native Android WebView bridge:
+- `window.KostolatorBridge.sendControllerInput(jsonString)`
+- `window.KostolatorBridge.sendControllerState(jsonString)`
 
-A realistic architecture:
-1. Android client: lightweight Kotlin app/PWA shell, controller input, library, settings, video decoding.
-2. PC host: companion service that captures and encodes game display and receives controller input.
-3. Streaming: WebRTC or another low-latency transport with adaptive bitrate and hardware video decode where supported.
-4. Optional local compatibility runtime: evaluated per architecture/game/driver. Mali support must be tested on real devices; no universal performance guarantee is possible.
-5. Console: supported, authorized remote-play methods only. ISO mounting and firmware handling are not implemented.
+**Important:** This is the front-end controller layer, not yet a native emulator input driver. A real Android build must implement the bridge in Kotlin/Java and connect it to the selected emulator/runtime. Browser Gamepad API support requires a secure context (HTTPS or localhost), and browser restrictions vary by device.
 
-## Run
-Open index.html in a browser or serve this folder with a static web server. PWA install/service-worker behavior requires HTTPS or localhost.
+## Emulator/runtime status
+The dashboard does not yet run EXE, MSI, or ISO files. Those require an Android-native compatibility/emulation runtime and per-device GPU/driver testing. Wine/Box64, Mali graphics translation, PC streaming, and console emulation are not bundled or connected yet. Hardware FPS, temperature, GPU load and battery telemetry remain unavailable until a native device bridge supplies real readings.
 
-## Mali optimization
-- Lightweight UI; avoid unnecessary WebGL effects.
-- Prefer supported hardware video decoding.
-- Adapt resolution, bitrate and frame rate to measured network/device capability.
-- Benchmark by exact device, Android version, GPU driver, codec and game.
+## Mali strategy
+Keep the dashboard lightweight; benchmark each Mali generation, Android version, Vulkan/OpenGL driver, codec and game. No universal performance guarantee is made.
 
 ## Roadmap
-- [ ] Android native shell and device capability detection.
-- [ ] PC host companion application.
-- [ ] WebRTC streaming and controller mapping.
-- [ ] Adaptive bitrate/resolution and latency telemetry.
-- [ ] Mali device compatibility matrix.
+- [ ] Integrate a legally compatible Windows-on-Android runtime (Orion/Winlator evaluation).
+- [ ] Implement Kotlin controller bridge and native input injection.
+- [ ] Add runtime/container management API.
+- [ ] Add PC streaming host integration.
+- [ ] Device compatibility matrix and thermal/latency tests.
 - [ ] Authorized console remote-play integrations.
-- [ ] Automated tests and release builds.
 
-## Legal
-No games, copyrighted firmware, BIOS files, keys, or proprietary emulator binaries are included. Use only games and system files you are authorized to use.
+## Licensing
+Runtime components must retain their original licenses and notices. Before redistributing any third-party engine or binaries, verify its license and comply with its source, attribution, and distribution obligations.
