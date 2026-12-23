@@ -5,11 +5,11 @@ KOSTOLATOR GAMING is an Android-oriented handheld game hub UI prototype with a M
 ## Current repository
 - `index.html`: KOSTOLATOR handheld dashboard UI.
 - `controller/bridge-contract.js`: documented controller event/Android bridge contract.
-- `android/`: initial native Android Studio project, bundled WebView UI, and Kotlin controller bridge.
+- `android/`: native Android Studio shell, bundled WebView UI, Android document picker, controller bridge, Orion app handoff, and debug APK CI workflow.
 - `manifest.webmanifest` and `sw.js`: basic PWA shell.
 
 ## Native Android shell
-The initial Android Studio project is in [`android/`](android/README.md). It bundles the dashboard locally and maps Android D-pad, face buttons, shoulders, Start and Select into the UI. Build instructions and current limitations are documented there. This is a shell/bridge foundation, not a game emulator APK yet.
+The initial Android Studio project is in [`android/`](android/README.md). It bundles the dashboard locally and maps Android D-pad, face buttons, shoulders, Start and Select into the UI. Build instructions and current limitations are documented there. The current shell can import game-file metadata, detect/open the separately installed Orion app, and receive Android controller keys. It does not yet pass imported files into Orion or inject controller state into an emulator. See [Android implementation status](android/README.md).
 
 ## Controller support
 The dashboard polls the browser Gamepad API and supports common Xbox-style mappings:
