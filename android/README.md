@@ -48,3 +48,12 @@ Orion upstream is a separate Android application (package `com.orion.emu`) on it
 - Signed release APK
 
 Before redistributing any third-party runtime or binary, review its exact license and notices, comply with GPL-3.0 and all bundled component terms, and verify redistribution rights.
+
+
+## Windows runtime handoff (Mali-first)
+
+KOSTOLATOR's own APK remains a lightweight launcher. The Windows execution engine is installed as a companion Android app, not copied into the launcher APK. This is intentional: the Winlator Mali 1.2.1 standard release asset is about 445 MB and includes native runtime components and filesystem assets. The project launcher detects and opens:
+- Winlator Mali standard: package `com.winlator.mali` (Mali-focused Windows runtime).
+- Orion Emu: package `com.orion.emu` (newer alternative; its DXML Mali graphics path is experimental).
+
+Install the official Winlator Mali 1.2.1 release from https://github.com/GunaCharanTeja/WinlatorMali/releases/tag/bionic-mali-1.2.1, then use **Windows Runtime** in KOSTOLATOR. Back up container data before changing runtime versions. This handoff does not yet transfer imported files or controller state into the runtime; select game files from inside Winlator/Orion. Both upstream projects retain their own licenses and notices; KOSTOLATOR does not repackage their binaries.
