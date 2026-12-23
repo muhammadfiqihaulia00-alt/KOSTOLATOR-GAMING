@@ -5,7 +5,11 @@ KOSTOLATOR GAMING is an Android-oriented handheld game hub UI prototype with a M
 ## Current repository
 - `index.html`: KOSTOLATOR handheld dashboard UI.
 - `controller/bridge-contract.js`: documented controller event/Android bridge contract.
+- `android/`: initial native Android Studio project, bundled WebView UI, and Kotlin controller bridge.
 - `manifest.webmanifest` and `sw.js`: basic PWA shell.
+
+## Native Android shell
+The initial Android Studio project is in [`android/`](android/README.md). It bundles the dashboard locally and maps Android D-pad, face buttons, shoulders, Start and Select into the UI. Build instructions and current limitations are documented there. This is a shell/bridge foundation, not a game emulator APK yet.
 
 ## Controller support
 The dashboard polls the browser Gamepad API and supports common Xbox-style mappings:
