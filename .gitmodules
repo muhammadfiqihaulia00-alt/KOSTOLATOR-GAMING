@@ -1,0 +1,3 @@
+[submodule "android/runtime/winlator-mali"]
+	path = android/runtime/winlator-mali
+	url = https://github.com/GunaCharanTeja/WinlatorMali.git
