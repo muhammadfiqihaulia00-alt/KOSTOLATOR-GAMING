@@ -14,7 +14,7 @@ import android.webkit.WebViewClient
 import android.webkit.JavascriptInterface
 import org.json.JSONObject
 
-class MainActivity : Activity() {
+class DashboardActivity : Activity() {
     private lateinit var webView: WebView
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private val fileChooserRequest = 4102
@@ -73,6 +73,13 @@ class MainActivity : Activity() {
     }
 
     private inner class KostolatorBridge {
+        @JavascriptInterface fun launchWindowsEngine(): Boolean {
+            return try {
+                startActivity(Intent(this@DashboardActivity, com.winlator.cmod.MainActivity::class.java))
+                true
+            } catch (_: Exception) { false }
+        }
+
         @JavascriptInterface fun sendControllerInput(json: String) {
             try {
                 val event = JSONObject(json)
