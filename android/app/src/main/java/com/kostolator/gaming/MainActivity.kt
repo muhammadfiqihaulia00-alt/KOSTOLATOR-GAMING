@@ -27,28 +27,18 @@ class MainActivity : Activity() {
         webView = WebView(this)
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
-        // File access is enabled only so the bundled android_asset UI can load.
-        // No remote URLs are loaded by this app.
+        // Local file access is needed only for the bundled android_asset UI.
         webView.settings.allowFileAccess = true
         webView.settings.allowContentAccess = true
         webView.webViewClient = WebViewClient()
         webView.webChromeClient = object : WebChromeClient() {
-            override fun onShowFileChooser(
-                view: WebView,
-                callback: ValueCallback<Array<Uri>>,
-                params: FileChooserParams
-            ): Boolean {
+            override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 fileChooserCallback?.onReceiveValue(null)
                 fileChooserCallback = callback
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = "*/*"
                     putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
-                        "application/octet-stream", "application/x-msdownload",
-                        "application/x-iso9660-image", "application/x-7z-compressed",
-                        "application/zip"
-                    ))
                 }
                 return try {
                     startActivityForResult(intent, fileChooserRequest)
@@ -92,13 +82,10 @@ class MainActivity : Activity() {
                 launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 startActivity(launch)
                 true
-            } catch (_: Exception) {
-                false
-            }
+            } catch (_: Exception) { false }
         }
 
         @JavascriptInterface fun sendControllerInput(json: String) {
-            // Validate the event contract. A future in-process runtime adapter will consume it.
             try {
                 val event = JSONObject(json)
                 if (event.optString("button").isBlank()) return
@@ -106,8 +93,7 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface fun sendControllerState(json: String) {
-            // Full analog/button snapshot contract reserved for a native runtime adapter.
-            // Never execute shell commands or arbitrary code from WebView input.
+            // Analog/button state contract for a future in-process emulator adapter.
         }
     }
 
@@ -131,9 +117,7 @@ class MainActivity : Activity() {
             val pressed = event.action == KeyEvent.ACTION_DOWN
             webView.post {
                 val payload = JSONObject().put("button", name).put("pressed", pressed)
-                webView.evaluateJavascript(
-                    "window.dispatchEvent(new CustomEvent('kostolator:native-key',{detail:$payload}))", null
-                )
+                webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('kostolator:native-key',{detail:$payload}))", null)
             }
             return true
         }
