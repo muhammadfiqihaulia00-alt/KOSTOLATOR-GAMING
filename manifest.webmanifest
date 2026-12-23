@@ -1,0 +1,9 @@
+{
+  "name": "KOSTOLATOR GAMING",
+  "short_name": "KOSTOLATOR",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#090d18",
+  "theme_color": "#090d18",
+  "description": "Android-friendly gaming hub prototype"
+}
