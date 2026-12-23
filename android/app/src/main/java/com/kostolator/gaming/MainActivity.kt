@@ -2,17 +2,22 @@ package com.kostolator.gaming
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
-import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.JavascriptInterface
 import org.json.JSONObject
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
+    private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+    private val fileChooserRequest = 4102
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -22,29 +27,87 @@ class MainActivity : Activity() {
         webView = WebView(this)
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
-        webView.settings.allowFileAccess = true // Required for bundled android_asset files; no remote navigation is enabled.
-        webView.settings.allowContentAccess = false
+        // File access is enabled only so the bundled android_asset UI can load.
+        // No remote URLs are loaded by this app.
+        webView.settings.allowFileAccess = true
+        webView.settings.allowContentAccess = true
         webView.webViewClient = WebViewClient()
-        webView.webChromeClient = WebChromeClient()
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView,
+                callback: ValueCallback<Array<Uri>>,
+                params: FileChooserParams
+            ): Boolean {
+                fileChooserCallback?.onReceiveValue(null)
+                fileChooserCallback = callback
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
+                        "application/octet-stream", "application/x-msdownload",
+                        "application/x-iso9660-image", "application/x-7z-compressed",
+                        "application/zip"
+                    ))
+                }
+                return try {
+                    startActivityForResult(intent, fileChooserRequest)
+                    true
+                } catch (_: Exception) {
+                    fileChooserCallback = null
+                    callback.onReceiveValue(null)
+                    false
+                }
+            }
+        }
         webView.addJavascriptInterface(KostolatorBridge(), "KostolatorBridge")
         setContentView(webView)
         webView.loadUrl("file:///android_asset/index.html")
     }
 
+    @Deprecated("Use Activity Result APIs when modernizing this project")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != fileChooserRequest) return
+        val callback = fileChooserCallback ?: return
+        fileChooserCallback = null
+        val results = if (resultCode == RESULT_OK && data != null) {
+            val clip = data.clipData
+            when {
+                clip != null -> Array(clip.itemCount) { i -> clip.getItemAt(i).uri }
+                data.data != null -> arrayOf(data.data!!)
+                else -> null
+            }
+        } else null
+        callback.onReceiveValue(results)
+    }
+
     private inner class KostolatorBridge {
-        @JavascriptInterface fun sendControllerInput(json: String) {
-            // Input events are logged/validated here; emulator input injection is a later runtime integration.
-            runOnUiThread {
-                try {
-                    val event = JSONObject(json)
-                    if (event.optString("button").isBlank()) return@runOnUiThread
-                } catch (_: Exception) { }
+        @JavascriptInterface fun isOrionInstalled(): Boolean =
+            packageManager.getLaunchIntentForPackage("com.orion.emu") != null
+
+        @JavascriptInterface fun launchOrion(): Boolean {
+            val launch = packageManager.getLaunchIntentForPackage("com.orion.emu") ?: return false
+            return try {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(launch)
+                true
+            } catch (_: Exception) {
+                false
             }
         }
 
+        @JavascriptInterface fun sendControllerInput(json: String) {
+            // Validate the event contract. A future in-process runtime adapter will consume it.
+            try {
+                val event = JSONObject(json)
+                if (event.optString("button").isBlank()) return
+            } catch (_: Exception) { }
+        }
+
         @JavascriptInterface fun sendControllerState(json: String) {
-            // Full analog/button state contract for a future native emulator adapter.
-            // Do not execute arbitrary commands received from JavaScript.
+            // Full analog/button snapshot contract reserved for a native runtime adapter.
+            // Never execute shell commands or arbitrary code from WebView input.
         }
     }
 
@@ -83,6 +146,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        fileChooserCallback?.onReceiveValue(null)
+        fileChooserCallback = null
         if (::webView.isInitialized) webView.destroy()
         super.onDestroy()
     }
