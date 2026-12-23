@@ -1,6 +1,6 @@
 # KOSTOLATOR GAMING — Android build
 
-The Android build is being moved from the lightweight WebView prototype to the pinned Winlator Mali Android application as the in-process Windows runtime foundation.
+The Android build uses the pinned Winlator Mali Android application as the in-process Windows runtime foundation. The KOSTOLATOR dashboard is compiled as the launcher Activity in the **same application package**; its Windows Runtime screen opens the native Wine container manager Activity internally.
 
 ## Build requirements
 
@@ -11,26 +11,26 @@ The Android build is being moved from the lightweight WebView prototype to the p
 - CMake 3.22.1
 - ARM64-v8a target
 
-The app module is sourced from the pinned Git submodule at `runtime/winlator-mali/app`. CI checks out submodules recursively and applies a small reproducible build-time adaptation: the standard flavor application ID becomes `com.kostolator.gaming`, the visible app label becomes `KOSTOLATOR GAMING`, and the upstream image filesystem asset is downloaded into the correct module assets directory so it is packaged with the app.
+The app module is sourced from the pinned Git submodule at `runtime/winlator-mali/app`. CI checks out submodules recursively and applies reproducible build-time changes: standard flavor application ID becomes `com.kostolator.gaming`, visible app label becomes `KOSTOLATOR GAMING`, root filesystem is downloaded into the runtime module's assets, and the dashboard Activity/assets are added to the same app.
 
 ## Runtime packaging
 
-The upstream build includes the ARM64 native CMake/JNI engine and downloads the approximately 200 MB `imagefs.tzst` asset during the build. This is intended to package the Windows runtime inside the KOSTOLATOR application rather than requiring a second emulator app. The final APK will be much larger than the old dashboard-shell APK.
+The upstream build compiles ARM64 native CMake/JNI components and downloads the approximately 200 MB `imagefs.tzst` asset during the build. The root filesystem is packaged with the app. The dashboard launches the embedded native runtime Activity inside the same package, not a companion app.
 
 ## Current integration stage
 
-- [x] Pin Winlator Mali source in the KOSTOLATOR repository.
-- [x] Remove UI flow that asked users to install a separate runtime app.
-- [x] Make the upstream runtime Android module the primary app build target.
-- [ ] Verify native CMake and Android APK build in CI.
-- [ ] Merge the KOSTOLATOR dashboard as an in-app screen in the same package.
-- [ ] Connect dashboard file selection and controller events to the runtime's container APIs.
-- [ ] Install and test the APK on Realme Note 60 / UNISOC T612 / Mali-G57 MP1.
+- [x] Pin Mali-oriented runtime source.
+- [x] Make runtime module the primary Android application build target.
+- [x] Add KOSTOLATOR dashboard as launcher Activity in the same app module.
+- [x] Add in-app transition from dashboard to native Wine container manager.
+- [ ] Verify native CMake and APK build in CI.
+- [ ] Connect dashboard file imports and controller events to Wine container APIs.
+- [ ] Install and test on Realme Note 60 / UNISOC T612 / Mali-G57 MP1.
 
 ## Honest limitations
 
-Until the CI build succeeds and the APK is installed and tested on the target device, this is an integration build attempt—not a verified working release. The engine is sourced from Winlator Mali; game compatibility and performance on Mali-G57 MP1 must be measured on-device. EXE/MSI Windows installers may be supported by Wine, while ISO files need extraction/mounting and console-disc images require a different emulator.
+Until CI succeeds and the APK is installed and tested on the target device, this is an integration build attempt—not a verified working release. Library file selection still records metadata only; the bridge to install selected EXE/MSI files into a Wine container is not complete. ISO handling depends on image type; console-disc images require a console-specific emulator.
 
 ## Licensing
 
-The Winlator Mali source has a top-level MIT license file but its README identifies multiple third-party components under distinct licenses. Preserve upstream notices and review the license for every binary and source component redistributed in the resulting APK.
+Preserve the upstream notices and review each bundled component's redistribution terms. The upstream repository's top-level MIT file does not replace the distinct licenses of its bundled components.
