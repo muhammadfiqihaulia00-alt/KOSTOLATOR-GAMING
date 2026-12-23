@@ -1,0 +1,89 @@
+package com.kostolator.gaming
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.os.Bundle
+import android.view.KeyEvent
+import android.view.View
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import org.json.JSONObject
+
+class MainActivity : Activity() {
+    private lateinit var webView: WebView
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+        webView = WebView(this)
+        webView.settings.javaScriptEnabled = true
+        webView.settings.domStorageEnabled = true
+        webView.settings.allowFileAccess = false
+        webView.settings.allowContentAccess = false
+        webView.webViewClient = WebViewClient()
+        webView.webChromeClient = WebChromeClient()
+        webView.addJavascriptInterface(KostolatorBridge(), "KostolatorBridge")
+        setContentView(webView)
+        webView.loadUrl("file:///android_asset/index.html")
+    }
+
+    private inner class KostolatorBridge {
+        @JavascriptInterface fun sendControllerInput(json: String) {
+            // Input events are logged/validated here; emulator input injection is a later runtime integration.
+            runOnUiThread {
+                try {
+                    val event = JSONObject(json)
+                    if (event.optString("button").isBlank()) return@runOnUiThread
+                } catch (_: Exception) { }
+            }
+        }
+
+        @JavascriptInterface fun sendControllerState(json: String) {
+            // Full analog/button state contract for a future native emulator adapter.
+            // Do not execute arbitrary commands received from JavaScript.
+        }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val name = when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP -> "UP"
+            KeyEvent.KEYCODE_DPAD_DOWN -> "DOWN"
+            KeyEvent.KEYCODE_DPAD_LEFT -> "LEFT"
+            KeyEvent.KEYCODE_DPAD_RIGHT -> "RIGHT"
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_ENTER -> "A"
+            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK -> "B"
+            KeyEvent.KEYCODE_BUTTON_X -> "X"
+            KeyEvent.KEYCODE_BUTTON_Y -> "Y"
+            KeyEvent.KEYCODE_BUTTON_L1 -> "LB"
+            KeyEvent.KEYCODE_BUTTON_R1 -> "RB"
+            KeyEvent.KEYCODE_BUTTON_START -> "START"
+            KeyEvent.KEYCODE_BUTTON_SELECT -> "BACK"
+            else -> null
+        }
+        if (name != null && ::webView.isInitialized) {
+            val pressed = event.action == KeyEvent.ACTION_DOWN
+            webView.post {
+                val payload = JSONObject().put("button", name).put("pressed", pressed)
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('kostolator:native-key',{detail:$payload}))", null
+                )
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    @Deprecated("Deprecated in Android")
+    override fun onBackPressed() {
+        if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
+    }
+
+    override fun onDestroy() {
+        if (::webView.isInitialized) webView.destroy()
+        super.onDestroy()
+    }
+}
