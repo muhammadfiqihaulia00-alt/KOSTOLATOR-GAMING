@@ -73,11 +73,19 @@ class MainActivity : Activity() {
     }
 
     private inner class KostolatorBridge {
-        @JavascriptInterface fun isOrionInstalled(): Boolean =
-            packageManager.getLaunchIntentForPackage("com.orion.emu") != null
+        private val runtimePackages = listOf("com.winlator.mali", "com.orion.emu")
 
-        @JavascriptInterface fun launchOrion(): Boolean {
-            val launch = packageManager.getLaunchIntentForPackage("com.orion.emu") ?: return false
+        @JavascriptInterface fun installedRuntime(): String {
+            for (pkg in runtimePackages) {
+                if (packageManager.getLaunchIntentForPackage(pkg) != null) return pkg
+            }
+            return ""
+        }
+
+        @JavascriptInterface fun launchRuntime(): Boolean {
+            val pkg = installedRuntime()
+            if (pkg.isBlank()) return false
+            val launch = packageManager.getLaunchIntentForPackage(pkg) ?: return false
             return try {
                 launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 startActivity(launch)
