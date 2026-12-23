@@ -54,7 +54,38 @@ jobs:
           s = s.replace(old_id, new_id, 1)
           s = s.replace('resValue "string", "app_name", "Winlator Mali"',
                         'resValue "string", "app_name", "KOSTOLATOR GAMING"', 1)
+          s += "\\n// KOSTOLATOR dashboard sources are compiled into this same application.\\n"
+          s += "android.sourceSets.main.java.srcDir(rootProject.file('app/src/main/java'))\\n"
+          s += "android.sourceSets.main.assets.srcDir(rootProject.file('app/src/main/assets'))\\n"
           p.write_text(s)
+
+          manifest = Path("runtime/winlator-mali/app/src/main/AndroidManifest.xml")
+          m = manifest.read_text()
+          import re
+          pattern = r'(<activity\\s+android:name="com\\.winlator\\.cmod\\.MainActivity"[\\s\\S]*?</activity>)'
+          match = re.search(pattern, m)
+          if not match:
+              raise SystemExit("Could not locate Winlator launcher activity in manifest")
+          block = match.group(1)
+          launcher = r'\\s*<intent-filter>\\s*<action android:name="android.intent.action.MAIN"\\s*/>\\s*<category android:name="android.intent.category.LAUNCHER"\\s*/>\\s*</intent-filter>'
+          block = re.sub(launcher, "", block)
+          block = block.replace('android:exported="true"', 'android:exported="false"', 1)
+          dashboard = '''
+          <activity
+              android:name="com.kostolator.gaming.DashboardActivity"
+              android:theme="@android:style/Theme.Material.NoActionBar"
+              android:screenOrientation="unspecified"
+              android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
+              android:exported="true">
+              <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+              </intent-filter>
+          </activity>
+          '''
+          m = m[:match.start()] + block + m[match.end():]
+          m = m.replace("</application>", dashboard + "\\n    </application>", 1)
+          manifest.write_text(m)
           PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
