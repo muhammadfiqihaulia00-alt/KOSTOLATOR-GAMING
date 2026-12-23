@@ -19,7 +19,7 @@ Therefore, adding a Maven dependency, copying only `.so` files, or launching ano
 
 ## Integration sequence
 
-1. Vendor or pin the upstream source at the commit above, including the required `libadrenotools` submodule.
+1. The upstream source is now pinned as the Git submodule at `android/runtime/winlator-mali` (commit above). Checkout must use recursive submodules to also retrieve its required `libadrenotools` submodule.
 2. Make the upstream Android application module the runtime foundation for the KOSTOLATOR package. Reconcile application ID, manifest authorities, launcher activity, resources, and app label without breaking container services.
 3. Include the upstream ARM64 native libraries and root filesystem using a reproducible build step. Verify checksums and keep large generated assets out of Git history.
 4. Merge KOSTOLATOR's dashboard as an in-app screen in the same application, not as a second package.
