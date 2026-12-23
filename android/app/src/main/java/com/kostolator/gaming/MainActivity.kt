@@ -73,26 +73,6 @@ class MainActivity : Activity() {
     }
 
     private inner class KostolatorBridge {
-        private val runtimePackages = listOf("com.winlator.mali", "com.orion.emu")
-
-        @JavascriptInterface fun installedRuntime(): String {
-            for (pkg in runtimePackages) {
-                if (packageManager.getLaunchIntentForPackage(pkg) != null) return pkg
-            }
-            return ""
-        }
-
-        @JavascriptInterface fun launchRuntime(): Boolean {
-            val pkg = installedRuntime()
-            if (pkg.isBlank()) return false
-            val launch = packageManager.getLaunchIntentForPackage(pkg) ?: return false
-            return try {
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                startActivity(launch)
-                true
-            } catch (_: Exception) { false }
-        }
-
         @JavascriptInterface fun sendControllerInput(json: String) {
             try {
                 val event = JSONObject(json)
