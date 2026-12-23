@@ -26,8 +26,6 @@ jobs:
           distribution: temurin
           java-version: "17"
       - name: Install Android SDK packages
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
           test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
