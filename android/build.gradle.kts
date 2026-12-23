@@ -1,4 +1,2 @@
-plugins {
-    id("com.android.application") version "8.7.3" apply false
-    id("org.jetbrains.kotlin.android") version "2.0.21" apply false
-}
+// Winlator Mali is the Android application module for the in-app Windows runtime.
+// Its upstream build.gradle configures the Android Gradle Plugin and native CMake build.
